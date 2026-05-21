@@ -1,0 +1,144 @@
+# ============================================================
+#  docker-compose.yml
+#  Simula el entorno distribuido completo en contenedores.
+#
+#  Servicios:
+#    db       → MySQL 8 (puerto 3306)
+#    node1    → FastAPI nodo 1 (puerto 8001)
+#    node2    → FastAPI nodo 2 (puerto 8002)
+#    nginx    → Balanceador de carga (puerto 8080)
+#    frontend → React app (puerto 3000)
+#
+#  Uso rápido:
+#    docker compose up --build
+#    docker compose down -v    # destruye todo incluyendo datos
+# ============================================================
+
+
+networks:
+  distributed_net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+
+services:
+
+  # ── Base de datos MySQL ────────────────────────────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: pedidos_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD:    ""
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE:         pedidos_db
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01_init.sql
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql
+    ports:
+      - "3307:3306"   # expuesto en 3307 para no colisionar con XAMPP local
+    networks:
+      - distributed_net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ── Nodo Backend 1 ─────────────────────────────────────────────────────
+  node1:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pedidos_node1
+    restart: unless-stopped
+    environment:
+      NODE_NAME:       node1
+      NODE_PORT:       "8001"
+      DB_MASTER_HOST:  db
+      DB_MASTER_PORT:  "3306"
+      DB_MASTER_USER:  root
+      DB_MASTER_PASS:  ""
+      DB_NAME:         pedidos_db
+      DB_SLAVE_ENABLED: "false"
+    ports:
+      - "8001:8001"
+    networks:
+      - distributed_net
+    depends_on:
+      db:
+        condition: service_healthy   # espera a que MySQL esté listo
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # ── Nodo Backend 2 ─────────────────────────────────────────────────────
+  node2:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pedidos_node2
+    restart: unless-stopped
+    environment:
+      NODE_NAME:       node2
+      NODE_PORT:       "8002"
+      DB_MASTER_HOST:  db
+      DB_MASTER_PORT:  "3306"
+      DB_MASTER_USER:  root
+      DB_MASTER_PASS:  ""
+      DB_NAME:         pedidos_db
+      DB_SLAVE_ENABLED: "false"
+    ports:
+      - "8002:8002"
+    networks:
+      - distributed_net
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # ── Balanceador de Carga NGINX ─────────────────────────────────────────
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: pedidos_nginx
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    networks:
+      - distributed_net
+    depends_on:
+      node1:
+        condition: service_healthy
+      node2:
+        condition: service_healthy
+
+  # ── Frontend React ─────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL:   http://localhost:8080
+        VITE_NODE1_URL: http://localhost:8001
+        VITE_NODE2_URL: http://localhost:8002
+    container_name: pedidos_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    networks:
+      - distributed_net
+    depends_on:
+      - nginx

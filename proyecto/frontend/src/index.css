@@ -1,0 +1,92 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+/* ── Variables ─────────────────────────────────────────────── */
+:root {
+  --bg:           #F1F3F9;
+  --surface:      #FFFFFF;
+  --surface-2:    #F8F9FC;
+  --border:       #E3E8F0;
+  --border-light: #EEF1F7;
+
+  --text-1:  #0D1424;
+  --text-2:  #4B5675;
+  --text-3:  #9AA3B8;
+
+  --accent:       #3B5BDB;
+  --accent-light: #EEF2FF;
+  --accent-hover: #2F4CC0;
+
+  --green:       #12B886;
+  --green-light: #E6FCF5;
+  --amber:       #F59F00;
+  --amber-light: #FFF8E6;
+  --orange:      #F76707;
+  --orange-light:#FFF4E6;
+  --red:         #FA5252;
+  --red-light:   #FFF5F5;
+  --blue:        #339AF0;
+  --blue-light:  #E7F5FF;
+  --gray:        #868E96;
+  --gray-light:  #F1F3F5;
+
+  --r-sm: 6px;
+  --r:    10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+
+  --sh-xs: 0 1px 2px rgba(13,20,36,.04);
+  --sh-sm: 0 1px 4px rgba(13,20,36,.06), 0 1px 2px rgba(13,20,36,.04);
+  --sh:    0 4px 16px rgba(13,20,36,.07), 0 1px 4px rgba(13,20,36,.04);
+  --sh-lg: 0 12px 40px rgba(13,20,36,.10), 0 4px 12px rgba(13,20,36,.06);
+  --sh-xl: 0 24px 64px rgba(13,20,36,.14), 0 8px 20px rgba(13,20,36,.08);
+
+  --header-h: 60px;
+  --statusbar-h: 44px;
+}
+
+/* ── Reset ─────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text-1);
+  font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────── */
+::-webkit-scrollbar       { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+/* ── Inputs / selects base ──────────────────────────────────── */
+input, select, textarea, button { font-family: inherit; }
+
+/* ── Animations ─────────────────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px) scale(.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 0 0 currentColor; }
+  50%       { box-shadow: 0 0 0 4px transparent; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Utility ─────────────────────────────────────────────────── */
+.animate-fade  { animation: fadeIn .22s ease both; }
+.animate-modal { animation: slideUp .24s cubic-bezier(.16,1,.3,1) both; }
+
+button { cursor: pointer; border: none; background: none; transition: all .15s ease; }
+button:disabled { opacity: .45; cursor: not-allowed; }
